@@ -141,4 +141,8 @@ public class LibretroDroid {
 
     public static native Controller[][] getControllers();
     public static native void setControllerType(int port, int type);
+
+    public static native int getMemorySize(int id);
+    public static native byte[] readMemory(int id, int offset, int length);
+    public static native boolean writeMemory(int id, int offset, byte[] data);
 }
