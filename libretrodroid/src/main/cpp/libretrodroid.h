@@ -70,6 +70,10 @@ public:
     std::pair<int8_t*, size_t> serializeState();
     bool unserializeState(int8_t *data, size_t size);
 
+    size_t getMemorySize(unsigned int id);
+    bool readMemory(unsigned int id, size_t offset, int8_t* out, size_t len);
+    bool writeMemory(unsigned int id, size_t offset, const int8_t* in, size_t len);
+
     std::pair<int8_t *, size_t> serializeSRAM();
     jboolean unserializeSRAM(int8_t *data, size_t size);
 
