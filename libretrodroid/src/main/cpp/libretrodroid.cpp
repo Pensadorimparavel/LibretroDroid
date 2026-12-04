@@ -652,3 +652,56 @@ void LibretroDroid::setViewportAlignment(unsigned int viewportAlignment) {
 }
 
 } //namespace libretrodroid
+
+
+size_t libretrodroid::LibretroDroid::getMemorySize(unsigned int id) {
+    std::lock_guard<std::mutex> lock(coreLock);
+    return core ? core->retro_get_memory_size(id) : 0;
+}
+
+bool libretrodroid::LibretroDroid::readMemory(unsigned int id, size_t offset, int8_t* out, size_t len) {
+    std::lock_guard<std::mutex> lock(coreLock);
+    if (!core || (len > 0 && out == nullptr)) return false;
+    size_t size = core->retro_get_memory_size(id);
+    auto* ptr = static_cast<uint8_t*>(core->retro_get_memory_data(id));
+    if (ptr == nullptr || offset > size || len > size - offset) return false;
+    if (len > 0) memcpy(out, ptr + offset, len);
+    return true;
+}
+
+bool libretrodroid::LibretroDroid::writeMemory(unsigned int id, size_t offset, const int8_t* in, size_t len) {
+    std::lock_guard<std::mutex> lock(coreLock);
+    if (!core || (len > 0 && in == nullptr)) return false;
+    size_t size = core->retro_get_memory_size(id);
+    auto* ptr = static_cast<uint8_t*>(core->retro_get_memory_data(id));
+    if (ptr == nullptr || offset > size || len > size - offset) return false;
+    if (len > 0) memcpy(ptr + offset, in, len);
+    return true;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_swordfish_libretrodroid_LibretroDroid_getMemorySize(JNIEnv*, jclass, jint id) {
+    return static_cast<jint>(libretrodroid::LibretroDroid::getInstance().getMemorySize(static_cast<unsigned int>(id)));
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_swordfish_libretrodroid_LibretroDroid_readMemory(JNIEnv* env, jclass, jint id, jint offset, jint length) {
+    if (length < 0 || offset < 0) return nullptr;
+    std::vector<int8_t> buf(static_cast<size_t>(length));
+    if (!libretrodroid::LibretroDroid::getInstance().readMemory(static_cast<unsigned int>(id), static_cast<size_t>(offset), buf.data(), buf.size())) return nullptr;
+    jbyteArray arr = env->NewByteArray(length);
+    if (arr == nullptr) return nullptr;
+    if (length > 0) env->SetByteArrayRegion(arr, 0, length, reinterpret_cast<const jbyte*>(buf.data()));
+    return arr;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_swordfish_libretrodroid_LibretroDroid_writeMemory(JNIEnv* env, jclass, jint id, jint offset, jbyteArray data) {
+    if (data == nullptr || offset < 0) return JNI_FALSE;
+    jsize len = env->GetArrayLength(data);
+    jbyte* p = env->GetByteArrayElements(data, nullptr);
+    if (p == nullptr && len > 0) return JNI_FALSE;
+    bool ok = libretrodroid::LibretroDroid::getInstance().writeMemory(static_cast<unsigned int>(id), static_cast<size_t>(offset), reinterpret_cast<const int8_t*>(p), static_cast<size_t>(len));
+    if (p != nullptr) env->ReleaseByteArrayElements(data, p, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
