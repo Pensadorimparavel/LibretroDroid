@@ -192,6 +192,14 @@ class GLRetroView(
         }
     }
 
+    fun getMemorySize(id: Int = 2): Int = LibretroDroid.getMemorySize(id)
+
+    fun readMemory(id: Int, offset: Int, length: Int): ByteArray? =
+        LibretroDroid.readMemory(id, offset, length)
+
+    fun writeMemory(id: Int, offset: Int, data: ByteArray): Boolean =
+        LibretroDroid.writeMemory(id, offset, data)
+
     fun reset(useEmulationThread: Boolean = true) = runOnEmulationThread(useEmulationThread) {
         LibretroDroid.reset()
     }
